@@ -15,6 +15,7 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_FIVE_HOUR, settings.notifyFiveHour)
             .putBoolean(KEY_WEEKLY, settings.notifyWeekly)
             .putBoolean(KEY_ONLY_WHEN_HIT, settings.onlyWhenLimitHit)
+            .putBoolean(KEY_INVERSE_USAGE, settings.inverseUsage)
             .apply()
         _settings.value = settings
     }
@@ -27,6 +28,7 @@ class SettingsStore(context: Context) {
         notifyFiveHour = prefs.getBoolean(KEY_FIVE_HOUR, true),
         notifyWeekly = prefs.getBoolean(KEY_WEEKLY, true),
         onlyWhenLimitHit = prefs.getBoolean(KEY_ONLY_WHEN_HIT, false),
+        inverseUsage = prefs.getBoolean(KEY_INVERSE_USAGE, false),
     )
 
     private companion object {
@@ -34,5 +36,6 @@ class SettingsStore(context: Context) {
         const val KEY_FIVE_HOUR = "notify_five_hour"
         const val KEY_WEEKLY = "notify_weekly"
         const val KEY_ONLY_WHEN_HIT = "only_when_limit_hit"
+        const val KEY_INVERSE_USAGE = "inverse_usage"
     }
 }

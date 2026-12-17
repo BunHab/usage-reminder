@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -130,6 +131,20 @@ fun SettingsScreen(
                 color = AppColors.TextTertiary,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
+
+            Spacer(Modifier.height(24.dp))
+            SectionLabel("Display")
+            Spacer(Modifier.height(10.dp))
+            AppCard(contentPadding = PaddingValues(0.dp)) {
+                ToggleRow(
+                    icon = Icons.Rounded.SwapHoriz,
+                    tint = AppColors.Sky,
+                    title = "Inverse mode",
+                    subtitle = "Show free usage instead of used",
+                    checked = settings.inverseUsage,
+                    onCheckedChange = { onUpdateSettings(settings.copy(inverseUsage = it)) },
+                )
+            }
 
             Spacer(Modifier.height(24.dp))
             SectionLabel("Notifications")

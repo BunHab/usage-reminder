@@ -42,6 +42,7 @@ data class AppSettings(
     val notifyFiveHour: Boolean = true,
     val notifyWeekly: Boolean = true,
     val onlyWhenLimitHit: Boolean = false,
+    val inverseUsage: Boolean = false,
 ) {
     fun isEnabled(kind: WindowKind): Boolean = when (kind) {
         WindowKind.FIVE_HOUR -> notifyFiveHour

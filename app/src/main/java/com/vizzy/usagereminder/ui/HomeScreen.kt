@@ -224,6 +224,7 @@ fun HomeScreen(
             window = snapshot.windows[WindowKind.FIVE_HOUR],
             reminderEnabled = state.settings.notifyFiveHour,
             onlyWhenLimitHit = state.settings.onlyWhenLimitHit,
+            inverseMode = state.settings.inverseUsage,
             nowMs = nowMs,
         )
         Spacer(Modifier.height(14.dp))
@@ -232,6 +233,7 @@ fun HomeScreen(
             window = snapshot.windows[WindowKind.WEEKLY],
             reminderEnabled = state.settings.notifyWeekly,
             onlyWhenLimitHit = state.settings.onlyWhenLimitHit,
+            inverseMode = state.settings.inverseUsage,
             nowMs = nowMs,
         )
 
@@ -325,11 +327,14 @@ private fun WindowCard(
     window: WindowState?,
     reminderEnabled: Boolean,
     onlyWhenLimitHit: Boolean,
+    inverseMode: Boolean,
     nowMs: Long,
 ) {
     val accent = windowAccentColors(kind)
     val primaryAccent = accent.first()
     val used = window?.usedPercent
+    val shownPercent = used?.let { if (inverseMode) 100 - it else it }
+    val gaugeLabel = if (inverseMode) "free" else "used"
     val resetAt = window?.resetAtMs
     val status = windowStatus(used)
     val resetInText = when {
@@ -367,7 +372,7 @@ private fun WindowCard(
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             RingGauge(
-                progress = (used ?: 0) / 100f,
+                progress = (shownPercent ?: 0) / 100f,
                 colors = accent,
                 diameter = 124.dp,
                 strokeWidth = 11.dp,
@@ -375,7 +380,7 @@ private fun WindowCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = used?.toString() ?: "—",
+                            text = shownPercent?.toString() ?: "—",
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.Bold,
@@ -390,7 +395,7 @@ private fun WindowCard(
                         )
                     }
                     Text(
-                        text = "used",
+                        text = gaugeLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = AppColors.TextTertiary,
                     )

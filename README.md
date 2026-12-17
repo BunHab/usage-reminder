@@ -11,7 +11,7 @@ Built with Kotlin + Jetpack Compose, dark themed, and designed to run entirely o
 - **Reset notifications** — high-priority alerts when a window rolls over, with optional "only alert when the limit was hit" mode.
 - **Reliable background tracking** — WorkManager periodic sync every 15 minutes plus exact `AlarmManager` alarms at each reset time, re-scheduled after reboot, app update, and clock/timezone changes.
 - **Encrypted credentials** — tokens are encrypted with an AES/GCM key held in the Android Keystore; app backups are disabled.
-- **Settings** — per-window reminder toggles, "only when limit was hit" mode, test notification, and sign out.
+- **Settings** — per-window reminder toggles, "only when limit was hit" mode, inverse display mode (free instead of used), test notification, and sign out.
 - **Extensible core** — parsing and state tracking are separated from the UI, so additional providers can be added later.
 
 ## Screens
@@ -19,7 +19,7 @@ Built with Kotlin + Jetpack Compose, dark themed, and designed to run entirely o
 1. **Welcome** — sign in with ChatGPT.
 2. **Sign in** — shows a monospace device code, copy button, and a button that opens `auth.openai.com/codex/device`; polls until approved.
 3. **Home** — plan badge, account email, permission prompts (notifications and exact alarms), usage cards, reset credits, last-updated time, manual refresh.
-4. **Settings** — reminder preferences, test notification, account info, sign out.
+4. **Settings** — reminder preferences, inverse display mode, test notification, account info, sign out.
 
 ## Project structure
 
