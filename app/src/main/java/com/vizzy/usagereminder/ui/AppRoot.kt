@@ -1,5 +1,6 @@
 package com.vizzy.usagereminder.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,16 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val showsSignIn = state.credential == null && state.screen == Screen.SIGN_IN
+    val showsSettings = state.credential != null && state.screen == Screen.SETTINGS
+
+    BackHandler(enabled = showsSignIn || showsSettings) {
+        when {
+            showsSignIn -> viewModel.cancelSignIn()
+            showsSettings -> viewModel.navigate(Screen.HOME)
+        }
+    }
+
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
@@ -36,7 +47,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
 
     Box(modifier = Modifier.fillMaxSize().background(AppColors.Background)) {
         when {
-            state.credential == null && state.screen == Screen.SIGN_IN -> SignInScreen(
+            showsSignIn -> SignInScreen(
                 state = state.signIn,
                 onCancel = viewModel::cancelSignIn,
                 onRetry = viewModel::retrySignIn,
@@ -56,7 +67,7 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 onSignIn = viewModel::beginSignIn,
             )
 
-            state.screen == Screen.SETTINGS -> SettingsScreen(
+            showsSettings -> SettingsScreen(
                 state = state,
                 onBack = { viewModel.navigate(Screen.HOME) },
                 onUpdateSettings = viewModel::updateSettings,
