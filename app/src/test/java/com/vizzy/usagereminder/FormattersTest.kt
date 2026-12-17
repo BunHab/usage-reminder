@@ -1,0 +1,35 @@
+package com.vizzy.usagereminder
+
+import com.vizzy.usagereminder.ui.formatUserCode
+import com.vizzy.usagereminder.util.Formatters
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FormattersTest {
+    @Test
+    fun formatsCountdowns() {
+        assertEquals("0s", Formatters.formatCountdown(-5_000L))
+        assertEquals("59s", Formatters.formatCountdown(59_000L))
+        assertEquals("2m 5s", Formatters.formatCountdown(125_000L))
+        assertEquals("1h 0m", Formatters.formatCountdown(3_600_000L))
+        assertEquals("4h 30m", Formatters.formatCountdown((4 * 3600 + 30 * 60) * 1000L))
+        assertEquals("2d 3h", Formatters.formatCountdown((2 * 86_400 + 3 * 3600) * 1000L))
+    }
+
+    @Test
+    fun formatsPlanNames() {
+        assertEquals("ChatGPT Plus", Formatters.formatPlan("plus"))
+        assertEquals("ChatGPT Pro", Formatters.formatPlan("PRO"))
+        assertEquals("ChatGPT Team", Formatters.formatPlan("team"))
+        assertEquals("Education", Formatters.formatPlan("education"))
+        assertEquals(null, Formatters.formatPlan(null))
+        assertEquals(null, Formatters.formatPlan("  "))
+    }
+
+    @Test
+    fun formatsUserCode() {
+        assertEquals("ABCD-1234", formatUserCode("ABCD1234"))
+        assertEquals("ABCD-1234", formatUserCode(" ABCD-1234 "))
+        assertEquals("ABC123", formatUserCode("ABC123"))
+    }
+}

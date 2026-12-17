@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Usage Reminder</string>
+    <string name="notification_channel_resets_name">Usage resets</string>
+    <string name="notification_channel_resets_desc">Alerts when your Codex 5-hour or weekly usage window resets.</string>
+</resources>

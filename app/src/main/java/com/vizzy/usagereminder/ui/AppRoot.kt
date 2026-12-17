@@ -1,0 +1,94 @@
+package com.vizzy.usagereminder.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vizzy.usagereminder.network.CodexOAuth
+import com.vizzy.usagereminder.ui.theme.AppColors
+
+@Composable
+fun AppRoot(viewModel: AppViewModel = viewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.message) {
+        val message = state.message ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.consumeMessage()
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(AppColors.Background)) {
+        when {
+            state.credential == null && state.screen == Screen.SIGN_IN -> SignInScreen(
+                state = state.signIn,
+                onCancel = viewModel::cancelSignIn,
+                onRetry = viewModel::retrySignIn,
+                onOpenAuthPage = {
+                    openUrl(context, CodexOAuth.DEVICE_VERIFY_URL) {
+                        viewModel.showMessage("No browser found to open the sign-in page.")
+                    }
+                },
+                onCopyCode = { code ->
+                    copyToClipboard(context, "Codex sign-in code", code)
+                    viewModel.showMessage("Code copied to clipboard")
+                },
+            )
+
+            state.credential == null -> WelcomeScreen(
+                error = state.snapshot.lastError,
+                onSignIn = viewModel::beginSignIn,
+            )
+
+            state.screen == Screen.SETTINGS -> SettingsScreen(
+                state = state,
+                onBack = { viewModel.navigate(Screen.HOME) },
+                onUpdateSettings = viewModel::updateSettings,
+                onTestNotification = viewModel::sendTestNotification,
+                onSignOut = {
+                    viewModel.navigate(Screen.HOME)
+                    viewModel.signOut()
+                },
+            )
+
+            else -> HomeScreen(
+                state = state,
+                onRefresh = viewModel::refresh,
+                onOpenSettings = { viewModel.navigate(Screen.SETTINGS) },
+                onPermissionsMaybeChanged = viewModel::onPermissionsMaybeChanged,
+            )
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp),
+            snackbar = { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = AppColors.CardElevated,
+                    contentColor = AppColors.TextPrimary,
+                    shape = RoundedCornerShape(14.dp),
+                )
+            },
+        )
+    }
+}

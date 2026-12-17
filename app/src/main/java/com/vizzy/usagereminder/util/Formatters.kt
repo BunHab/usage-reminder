@@ -1,0 +1,55 @@
+package com.vizzy.usagereminder.util
+
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.max
+
+object Formatters {
+    fun formatCountdown(remainingMs: Long): String {
+        val totalSeconds = max(0L, remainingMs) / 1000L
+        val days = totalSeconds / 86_400
+        val hours = (totalSeconds % 86_400) / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val seconds = totalSeconds % 60
+        return when {
+            days > 0 -> "${days}d ${hours}h"
+            hours > 0 -> "${hours}h ${minutes}m"
+            minutes > 0 -> "${minutes}m ${seconds}s"
+            else -> "${seconds}s"
+        }
+    }
+
+    fun formatAbsoluteTime(epochMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        val locale = Locale.getDefault()
+        val target = Date(epochMs)
+        val now = Date(nowMs)
+        val sameDay = SimpleDateFormat("yyyyMMdd", locale).format(target) ==
+            SimpleDateFormat("yyyyMMdd", locale).format(now)
+        val pattern = if (sameDay) "h:mm a" else "EEE, MMM d 'at' h:mm a"
+        return SimpleDateFormat(pattern, locale).format(target)
+    }
+
+    fun formatRelativeTime(timestampMs: Long, nowMs: Long = System.currentTimeMillis()): String {
+        val diffSeconds = max(0L, nowMs - timestampMs) / 1000L
+        return when {
+            diffSeconds < 10 -> "just now"
+            diffSeconds < 60 -> "${diffSeconds}s ago"
+            diffSeconds < 3600 -> "${diffSeconds / 60}m ago"
+            diffSeconds < 86_400 -> "${diffSeconds / 3600}h ago"
+            else -> "${diffSeconds / 86_400}d ago"
+        }
+    }
+
+    fun formatPlan(planType: String?): String? = when (planType?.trim()?.lowercase()) {
+        null, "" -> null
+        "plus" -> "ChatGPT Plus"
+        "pro" -> "ChatGPT Pro"
+        "team" -> "ChatGPT Team"
+        "business" -> "ChatGPT Business"
+        "enterprise" -> "ChatGPT Enterprise"
+        "edu" -> "ChatGPT Edu"
+        "free" -> "ChatGPT Free"
+        else -> planType.trim().replaceFirstChar { it.uppercase() }
+    }
+}
