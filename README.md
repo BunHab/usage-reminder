@@ -85,7 +85,10 @@ Requirements: JDK 21 and the Android SDK with platform `android-37.2` (compileSd
 
 1. Installs JDK 21, the Android SDK, platform `android-37.2`, and build-tools `36.0.0`.
 2. Runs unit tests and builds the debug APK.
-3. Uploads `app-debug.apk` as a workflow artifact (and attaches it to the GitHub Release for `v*` tags).
+3. Uploads `app-debug.apk` as a workflow artifact.
+4. Publishes releases:
+   - Every push to `main` creates/updates the rolling **Latest build** pre-release (tag `latest`) with `usage-reminder-debug.apk`.
+   - Pushing a `v*` tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) creates a versioned release with the APK attached and marks it as the latest release.
 
 ## Notes
 
