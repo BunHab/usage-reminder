@@ -58,11 +58,13 @@ Requirements:
 Add them under **Settings → Secrets and variables → Actions**, or with the GitHub CLI:
 
 ```bash
-gh secret set ANDROID_KEYSTORE_BASE64 < keystore.b64
-gh secret set ANDROID_KEYSTORE_PASSWORD < password.txt
+gh secret set ANDROID_KEYSTORE_BASE64 < signing/keystore.b64
+gh secret set ANDROID_KEYSTORE_PASSWORD < signing/password.txt
 gh secret set ANDROID_KEY_ALIAS --body usagereminder
-gh secret set ANDROID_KEY_PASSWORD < password.txt
+gh secret set ANDROID_KEY_PASSWORD < signing/password.txt
 ```
+
+The generated signing files live in `signing/`, which is **gitignored** — never commit that folder. If you generate your own keystore, put it there (or anywhere outside the repository) and keep a secure backup.
 
 To create a keystore (keep it and its password safe — losing them means future builds can no longer update installed copies):
 

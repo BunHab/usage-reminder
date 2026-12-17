@@ -11,5 +11,7 @@ local.properties
 *.keystore
 *.jks
 keystore.properties
+# Local release signing material (keystore, base64 copy, password). Never commit this.
+/signing/
 /usage-reminder.apk
 /update.json
