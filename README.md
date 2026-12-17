@@ -33,7 +33,7 @@ Add **Usage Reminder** from the launcher's widget picker. Each widget is configu
 The widget adapts to its size and aspect ratio:
 
 - **Wide** — a horizontal card with the ring, status, and a large reset clock (or two columns when showing both limits).
-- **Square** — compact small, regular, and large ring layouts; the ring center shows the reset time with "used/free" below, or the percent with the reset time below.
+- **Square** — compact small, regular, and large ring layouts; the ring center shows a single one-line value: the reset time (e.g. `6:02 PM`) or the percent, while the footer carries the other value. Compact two-limit rings show just the percent.
 
 Ring fill and percentages follow **Inverse mode** in Settings (used by default, free when enabled). Tapping a widget opens the app; widgets refresh after every sync, settings change, sign-in/out, reboot, app update, and clock/timezone/locale change.
 

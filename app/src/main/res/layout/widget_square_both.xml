@@ -29,45 +29,22 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_ring_preview" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+            <TextView
+                android:id="@+id/widget_five_percent"
+                android:layout_width="44dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:autoSizeMaxTextSize="15sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
                 android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/widget_five_percent"
-                    android:layout_width="44dp"
-                    android:layout_height="19dp"
-                    android:layout_gravity="center_horizontal"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeMinTextSize="10sp"
-                    android:autoSizeStepGranularity="1sp"
-                    android:autoSizeTextType="uniform"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/widget_preview_percent"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/widget_five_label"
-                    android:layout_width="44dp"
-                    android:layout_height="12dp"
-                    android:layout_gravity="center_horizontal"
-                    android:autoSizeMaxTextSize="9sp"
-                    android:autoSizeMinTextSize="7sp"
-                    android:autoSizeStepGranularity="1sp"
-                    android:autoSizeTextType="uniform"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/widget_preview_used"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_preview_percent"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
         </FrameLayout>
 
         <View
@@ -155,45 +132,22 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/widget_ring_preview" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+            <TextView
+                android:id="@+id/widget_weekly_percent"
+                android:layout_width="44dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:autoSizeMaxTextSize="15sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
                 android:gravity="center"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/widget_weekly_percent"
-                    android:layout_width="44dp"
-                    android:layout_height="19dp"
-                    android:layout_gravity="center_horizontal"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeMinTextSize="10sp"
-                    android:autoSizeStepGranularity="1sp"
-                    android:autoSizeTextType="uniform"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/widget_preview_weekly_percent"
-                    android:textColor="@color/widget_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/widget_weekly_label"
-                    android:layout_width="44dp"
-                    android:layout_height="12dp"
-                    android:layout_gravity="center_horizontal"
-                    android:autoSizeMaxTextSize="9sp"
-                    android:autoSizeMinTextSize="7sp"
-                    android:autoSizeStepGranularity="1sp"
-                    android:autoSizeTextType="uniform"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/widget_preview_used"
-                    android:textColor="@color/widget_text_secondary"
-                    android:textSize="9sp" />
-            </LinearLayout>
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="@string/widget_preview_weekly_percent"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
         </FrameLayout>
 
         <View

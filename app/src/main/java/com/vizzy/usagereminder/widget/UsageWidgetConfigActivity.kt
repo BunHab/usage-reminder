@@ -371,45 +371,22 @@ private fun SinglePreview(
             diameter = 82.dp,
             strokeWidth = 8.dp,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (center == CompactRingCenter.RESET_TIME) {
-                    Text(
-                        text = "6:02 AM",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = "RESETS",
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppColors.TextSecondary,
-                    )
-                } else {
-                    Text(
-                        text = "$sampleShown%",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = if (inverseUsage) "free" else "used",
-                        fontSize = 9.sp,
-                        color = AppColors.TextSecondary,
-                    )
-                }
-            }
+            Text(
+                text = if (center == CompactRingCenter.RESET_TIME) "6:02\u00A0AM" else "$sampleShown%",
+                fontSize = if (center == CompactRingCenter.RESET_TIME) 15.sp else 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = AppColors.TextPrimary,
+                maxLines = 1,
+            )
         }
         Spacer(Modifier.height(4.dp))
         Text(
             text = if (center == CompactRingCenter.RESET_TIME) {
                 "$sampleShown% ${if (inverseUsage) "free" else "used"}"
             } else if (kind == WindowKind.FIVE_HOUR) {
-                "Resets 6:02 AM"
+                "Resets 6:02\u00A0AM"
             } else {
-                "Resets Tue 6:02 AM"
+                "Resets Tue 6:02\u00A0AM"
             },
             style = MaterialTheme.typography.bodySmall,
             color = AppColors.TextSecondary,
@@ -459,21 +436,13 @@ private fun BothPreviewRow(
             diameter = 46.dp,
             strokeWidth = 4.5.dp,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "$shown%",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary,
-                    maxLines = 1,
-                )
-                Text(
-                    text = if (inverseUsage) "free" else "used",
-                    fontSize = 7.sp,
-                    color = AppColors.TextSecondary,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = "$shown%",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = AppColors.TextPrimary,
+                maxLines = 1,
+            )
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {

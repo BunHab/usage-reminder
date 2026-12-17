@@ -12,11 +12,9 @@
     <string name="widget_preview_weekly">WEEKLY</string>
     <string name="widget_preview_percent">49%</string>
     <string name="widget_preview_weekly_percent">18%</string>
-    <string name="widget_preview_used">used</string>
     <string name="widget_preview_used_line">49% used</string>
     <string name="widget_preview_available">Available</string>
-    <string name="widget_preview_resets">RESETS</string>
-    <string name="widget_preview_reset_time">6:02 AM</string>
+    <string name="widget_preview_reset_time">6:02&#160;AM</string>
     <string name="widget_preview_reset_today">Resets today</string>
     <string name="widget_preview_reset_tue">Resets Tue</string>
 </resources>

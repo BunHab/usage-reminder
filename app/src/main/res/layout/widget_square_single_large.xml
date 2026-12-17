@@ -41,45 +41,22 @@
             android:scaleType="fitCenter"
             android:src="@drawable/widget_ring_preview" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+        <TextView
+            android:id="@+id/widget_ring_value"
+            android:layout_width="86dp"
+            android:layout_height="42dp"
+            android:layout_gravity="center"
+            android:autoSizeMaxTextSize="26sp"
+            android:autoSizeMinTextSize="14sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
             android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/widget_ring_value"
-                android:layout_width="86dp"
-                android:layout_height="38dp"
-                android:layout_gravity="center_horizontal"
-                android:autoSizeMaxTextSize="26sp"
-                android:autoSizeMinTextSize="15sp"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeTextType="uniform"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_preview_reset_time"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="26sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_ring_label"
-                android:layout_width="86dp"
-                android:layout_height="17dp"
-                android:layout_gravity="center_horizontal"
-                android:autoSizeMaxTextSize="11sp"
-                android:autoSizeMinTextSize="9sp"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeTextType="uniform"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_preview_resets"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="11sp" />
-        </LinearLayout>
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_preview_reset_time"
+            android:textColor="@color/widget_text_primary"
+            android:textSize="26sp"
+            android:textStyle="bold" />
     </FrameLayout>
 
     <TextView

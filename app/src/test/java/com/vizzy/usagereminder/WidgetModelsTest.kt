@@ -7,6 +7,7 @@ import com.vizzy.usagereminder.widget.WidgetLayoutKind
 import com.vizzy.usagereminder.widget.WidgetWindow
 import com.vizzy.usagereminder.widget.selectWidgetLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Instant
@@ -33,12 +34,9 @@ class WidgetModelsTest {
     }
 
     @Test
-    fun formatsUsageLabelsAndLines() {
+    fun formatsUsageLines() {
         assertEquals("49%", WidgetFormat.percentText(49))
         assertEquals("—", WidgetFormat.percentText(null))
-        assertEquals("used", WidgetFormat.usageLabel(49, inverseUsage = false))
-        assertEquals("free", WidgetFormat.usageLabel(49, inverseUsage = true))
-        assertEquals("no data", WidgetFormat.usageLabel(null, inverseUsage = false))
         assertEquals("49% used", WidgetFormat.usageLine(49, inverseUsage = false))
         assertEquals("51% free", WidgetFormat.usageLine(49, inverseUsage = true))
         assertEquals("No usage data", WidgetFormat.usageLine(null, inverseUsage = false))
@@ -55,24 +53,22 @@ class WidgetModelsTest {
 
     @Test
     fun formatsResetTimesRelativeToLocalDay() {
-        assertEquals("6:02 PM", WidgetFormat.clockTime(todayReset, us, utc))
+        assertEquals("6:02\u00A0PM", WidgetFormat.clockTime(todayReset, us, utc))
+        assertFalse(WidgetFormat.clockTime(todayReset, us, utc).contains(' '))
 
         assertEquals("today", WidgetFormat.resetDaySuffix(todayReset, now, us, utc))
-        assertEquals("RESETS", WidgetFormat.ringResetLabel(todayReset, now, us, utc))
         assertEquals("Resets today", WidgetFormat.resetLine(todayReset, now, us, utc))
-        assertEquals("Resets 6:02 PM", WidgetFormat.resetFooterLine(todayReset, now, us, utc))
-        assertEquals("Resets today at 6:02 PM", WidgetFormat.resetDescription(todayReset, now, us, utc))
+        assertEquals("Resets 6:02\u00A0PM", WidgetFormat.resetFooterLine(todayReset, now, us, utc))
+        assertEquals("Resets today at 6:02\u00A0PM", WidgetFormat.resetDescription(todayReset, now, us, utc))
 
         assertEquals("Sat", WidgetFormat.resetDaySuffix(saturdayReset, now, us, utc))
-        assertEquals("RESETS SAT", WidgetFormat.ringResetLabel(saturdayReset, now, us, utc))
         assertEquals("Resets Sat", WidgetFormat.resetLine(saturdayReset, now, us, utc))
-        assertEquals("Resets Sat 6:02 PM", WidgetFormat.resetFooterLine(saturdayReset, now, us, utc))
-        assertEquals("Resets Sat at 6:02 PM", WidgetFormat.resetDescription(saturdayReset, now, us, utc))
+        assertEquals("Resets Sat 6:02\u00A0PM", WidgetFormat.resetFooterLine(saturdayReset, now, us, utc))
+        assertEquals("Resets Sat at 6:02\u00A0PM", WidgetFormat.resetDescription(saturdayReset, now, us, utc))
 
         assertEquals("Dec 25", WidgetFormat.resetDaySuffix(nextFridayReset, now, us, utc))
-        assertEquals("RESETS DEC 25", WidgetFormat.ringResetLabel(nextFridayReset, now, us, utc))
         assertEquals("Resets Dec 25", WidgetFormat.resetLine(nextFridayReset, now, us, utc))
-        assertEquals("Resets Dec 25 6:02 PM", WidgetFormat.resetFooterLine(nextFridayReset, now, us, utc))
+        assertEquals("Resets Dec 25 6:02\u00A0PM", WidgetFormat.resetFooterLine(nextFridayReset, now, us, utc))
     }
 
     @Test
@@ -83,8 +79,8 @@ class WidgetModelsTest {
 
         assertEquals("Sat", WidgetFormat.resetDaySuffix(localReset, localNow, us, utc))
         assertEquals("today", WidgetFormat.resetDaySuffix(localReset, localNow, us, pacific))
-        assertEquals("4:30 PM", WidgetFormat.clockTime(localReset, us, pacific))
-        assertEquals("Resets 4:30 PM", WidgetFormat.resetFooterLine(localReset, localNow, us, pacific))
+        assertEquals("4:30\u00A0PM", WidgetFormat.clockTime(localReset, us, pacific))
+        assertEquals("Resets 4:30\u00A0PM", WidgetFormat.resetFooterLine(localReset, localNow, us, pacific))
     }
 
     @Test

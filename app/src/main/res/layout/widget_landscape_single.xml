@@ -22,39 +22,22 @@
             android:scaleType="fitCenter"
             android:src="@drawable/widget_ring_preview" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+        <TextView
+            android:id="@+id/widget_ring_percent"
+            android:layout_width="62dp"
+            android:layout_height="30dp"
+            android:layout_gravity="center"
+            android:autoSizeMaxTextSize="20sp"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
             android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/widget_ring_percent"
-                android:layout_width="62dp"
-                android:layout_height="26dp"
-                android:autoSizeMaxTextSize="20sp"
-                android:autoSizeMinTextSize="13sp"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeTextType="uniform"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_preview_percent"
-                android:textColor="@color/widget_text_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_ring_label"
-                android:layout_width="62dp"
-                android:layout_height="13dp"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="@string/widget_preview_used"
-                android:textColor="@color/widget_text_secondary"
-                android:textSize="9sp" />
-        </LinearLayout>
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_preview_percent"
+            android:textColor="@color/widget_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
     </FrameLayout>
 
     <View

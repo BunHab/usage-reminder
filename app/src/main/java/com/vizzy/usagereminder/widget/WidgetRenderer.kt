@@ -117,11 +117,6 @@ internal object WidgetRenderer {
         views.setContentDescription(R.id.widget_ring, ringDescription(shown, used, input))
         views.setTextColor(R.id.widget_ring_percent, palette.primary)
         views.setTextViewText(R.id.widget_ring_percent, WidgetFormat.percentText(shown))
-        views.setTextColor(R.id.widget_ring_label, palette.secondary)
-        views.setTextViewText(
-            R.id.widget_ring_label,
-            if (input.signedIn) WidgetFormat.usageLabel(used, input.inverseUsage) else "sign in",
-        )
 
         views.setTextColor(R.id.widget_title, palette.accent(kind))
         views.setTextViewText(R.id.widget_title, kind.widgetTitle())
@@ -215,50 +210,32 @@ internal object WidgetRenderer {
         views.setTextColor(R.id.widget_title, palette.accent(kind))
         views.setTextViewText(R.id.widget_title, kind.widgetTitle())
         views.setTextColor(R.id.widget_ring_value, palette.primary)
-        views.setTextColor(R.id.widget_ring_label, palette.secondary)
         views.setTextColor(R.id.widget_footer, palette.secondary)
 
         when {
             !input.signedIn -> {
                 views.setTextViewText(R.id.widget_ring_value, DASH)
-                views.setTextViewText(R.id.widget_ring_label, "SIGN IN")
                 views.setTextViewText(R.id.widget_footer, "Sign in to track usage")
             }
 
             window == null -> {
                 views.setTextViewText(R.id.widget_ring_value, DASH)
-                views.setTextViewText(R.id.widget_ring_label, "NO DATA")
                 views.setTextViewText(R.id.widget_footer, "No usage data yet")
             }
 
             input.config.ringCenter == CompactRingCenter.RESET_TIME -> {
-                val value: String
-                val label: String
-                when {
-                    resetAt == null -> {
-                        value = DASH
-                        label = "NO RESET"
-                    }
-
-                    resetAt <= input.nowMs -> {
-                        value = DASH
-                        label = "RESETTING"
-                    }
-
-                    else -> {
-                        value = WidgetFormat.clockTime(resetAt, locale, zone)
-                        label = WidgetFormat.ringResetLabel(resetAt, input.nowMs, locale, zone)
-                    }
+                val value = if (resetAt != null && resetAt > input.nowMs) {
+                    WidgetFormat.clockTime(resetAt, locale, zone)
+                } else {
+                    DASH
                 }
                 views.setTextViewText(R.id.widget_ring_value, value)
-                views.setTextViewText(R.id.widget_ring_label, label)
                 views.setTextViewText(R.id.widget_footer, WidgetFormat.usageLine(used, input.inverseUsage))
             }
 
             else -> {
-                // Compact ring center shows the usage percentage; the footer keeps the reset time.
+                // Ring center shows the usage percentage; the footer keeps the reset time.
                 views.setTextViewText(R.id.widget_ring_value, WidgetFormat.percentText(shown))
-                views.setTextViewText(R.id.widget_ring_label, WidgetFormat.usageLabel(used, input.inverseUsage))
                 views.setTextViewText(R.id.widget_footer, WidgetFormat.resetFooterLine(resetAt, input.nowMs, locale, zone))
             }
         }
@@ -324,11 +301,6 @@ internal object WidgetRenderer {
         views.setContentDescription(ids.ring, ringDescription(shown, used, input))
         views.setTextColor(ids.percent, palette.primary)
         views.setTextViewText(ids.percent, WidgetFormat.percentText(shown))
-        views.setTextColor(ids.label, palette.secondary)
-        views.setTextViewText(
-            ids.label,
-            if (input.signedIn) WidgetFormat.usageLabel(used, input.inverseUsage) else "sign in",
-        )
         views.setTextColor(ids.title, palette.accent(kind))
         views.setTextViewText(ids.title, title)
         views.setTextColor(ids.time, palette.primary)
@@ -419,7 +391,6 @@ internal object WidgetRenderer {
     private data class SideIds(
         val ring: Int,
         val percent: Int,
-        val label: Int,
         val title: Int,
         val time: Int,
         val reset: Int,
@@ -428,7 +399,6 @@ internal object WidgetRenderer {
     private val FIVE_SIDE = SideIds(
         ring = R.id.widget_five_ring,
         percent = R.id.widget_five_percent,
-        label = R.id.widget_five_label,
         title = R.id.widget_five_title,
         time = R.id.widget_five_time,
         reset = R.id.widget_five_reset,
@@ -437,7 +407,6 @@ internal object WidgetRenderer {
     private val WEEKLY_SIDE = SideIds(
         ring = R.id.widget_weekly_ring,
         percent = R.id.widget_weekly_percent,
-        label = R.id.widget_weekly_label,
         title = R.id.widget_weekly_title,
         time = R.id.widget_weekly_time,
         reset = R.id.widget_weekly_reset,

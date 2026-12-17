@@ -101,12 +101,6 @@ object WidgetFormat {
 
     fun percentText(shownPercent: Int?): String = shownPercent?.let { "$it%" } ?: EM_DASH
 
-    fun usageLabel(usedPercent: Int?, inverseUsage: Boolean): String = when {
-        usedPercent == null -> "no data"
-        inverseUsage -> "free"
-        else -> "used"
-    }
-
     fun usageLine(usedPercent: Int?, inverseUsage: Boolean): String {
         val shown = displayPercent(usedPercent, inverseUsage) ?: return "No usage data"
         return "$shown% ${if (inverseUsage) "free" else "used"}"
@@ -119,11 +113,15 @@ object WidgetFormat {
         else -> "Available"
     }
 
+    /**
+     * Clock time with a non-breaking space before AM/PM so widget rings and cards never wrap
+     * the suffix onto a second line.
+     */
     fun clockTime(
         epochMs: Long,
         locale: Locale = Locale.getDefault(),
         zone: ZoneId = ZoneId.systemDefault(),
-    ): String = DateTimeFormatter.ofPattern("h:mm a", locale)
+    ): String = DateTimeFormatter.ofPattern("h:mm\u00A0a", locale)
         .format(Instant.ofEpochMilli(epochMs).atZone(zone))
 
     /**
@@ -156,17 +154,6 @@ object WidgetFormat {
         resetAtMs == null -> "No reset time"
         resetAtMs <= nowMs -> "Resetting$ELLIPSIS"
         else -> "Resets ${resetDaySuffix(resetAtMs, nowMs, locale, zone)}"
-    }
-
-    /** Label under the reset clock when it is shown in the middle of a compact ring. */
-    fun ringResetLabel(
-        resetAtMs: Long,
-        nowMs: Long,
-        locale: Locale = Locale.getDefault(),
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): String {
-        val suffix = resetDaySuffix(resetAtMs, nowMs, locale, zone)
-        return if (suffix == TODAY) "RESETS" else "RESETS ${suffix.uppercase(locale)}"
     }
 
     /** Footer line when the compact ring center is showing usage percent. */
