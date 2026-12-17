@@ -145,6 +145,13 @@ fun SettingsScreen(
                     onCheckedChange = { onUpdateSettings(settings.copy(inverseUsage = it)) },
                 )
             }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Home screen widgets follow Inverse mode too. Add Usage Reminder from your launcher's widget picker, choose 5-hour, weekly, or both, then resize between wide cards and the square ring.",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppColors.TextTertiary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
 
             Spacer(Modifier.height(24.dp))
             SectionLabel("Notifications")

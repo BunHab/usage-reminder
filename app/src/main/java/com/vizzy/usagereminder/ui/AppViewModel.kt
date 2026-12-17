@@ -13,6 +13,7 @@ import com.vizzy.usagereminder.network.DevicePollResult
 import com.vizzy.usagereminder.repository.SessionExpiredException
 import com.vizzy.usagereminder.repository.SyncOutcome
 import com.vizzy.usagereminder.repository.UsageRepository
+import com.vizzy.usagereminder.widget.UsageWidgetProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -165,6 +166,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _signIn.value = SignInUiState()
         _screen.value = Screen.HOME
         graph.usageRepository.clearError()
+        UsageWidgetProvider.updateAll(getApplication<Application>())
         graph.syncScheduler.ensurePeriodicSync()
         graph.syncScheduler.enqueueImmediateSync()
         refresh()
@@ -184,6 +186,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(settings: AppSettings) {
         graph.settingsStore.update(settings)
         graph.usageRepository.rescheduleAlarms()
+        UsageWidgetProvider.updateAll(getApplication<Application>())
     }
 
     fun sendTestNotification() {

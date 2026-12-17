@@ -32,6 +32,7 @@ class UsageRepository(
     private val settingsStore: SettingsStore,
     private val notifier: ResetNotifier,
     private val alarmScheduler: ResetAlarmScheduler,
+    private val onWidgetsChanged: () -> Unit = {},
 ) {
     private val syncMutex = Mutex()
     private val _snapshot = MutableStateFlow(usageStore.load())
@@ -41,6 +42,7 @@ class UsageRepository(
 
     fun reloadSnapshot() {
         _snapshot.value = usageStore.load()
+        notifyWidgetsChanged()
     }
 
     /** Clears a stale error banner after a fresh sign-in, before the first sync completes. */
@@ -54,6 +56,7 @@ class UsageRepository(
         alarmScheduler.cancelAll()
         val cleared = usageStore.update { UsageSnapshot() }
         _snapshot.value = cleared
+        notifyWidgetsChanged()
     }
 
     /** Re-schedules alarms from the last known state (after settings or permissions change). */
@@ -108,12 +111,15 @@ class UsageRepository(
         alarmScheduler.cancelAll()
         val updated = usageStore.update { it.copy(lastError = SESSION_EXPIRED_MESSAGE) }
         _snapshot.value = updated
+        notifyWidgetsChanged()
         return SyncOutcome.SignedOut
     }
 
     private fun recordFailure(message: String, transient: Boolean): SyncOutcome.Failure {
         val updated = usageStore.update { it.copy(lastError = message) }
         _snapshot.value = updated
+        // Re-render even when offline so a passed reset time stops showing a stale clock.
+        notifyWidgetsChanged()
         return SyncOutcome.Failure(message, transient)
     }
 
@@ -144,6 +150,7 @@ class UsageRepository(
             )
         }
         _snapshot.value = updated
+        notifyWidgetsChanged()
         authRepository.updatePlanType(parsed.planType)
         alarmScheduler.rescheduleAll(updated.windows, settings, now)
 
@@ -153,6 +160,14 @@ class UsageRepository(
             notifier.notifyReset(event.kind)
         }
         return SyncOutcome.Success
+    }
+
+    private fun notifyWidgetsChanged() {
+        // Widget rendering must never make a sync fail.
+        try {
+            onWidgetsChanged()
+        } catch (_: Exception) {
+        }
     }
 
     companion object {

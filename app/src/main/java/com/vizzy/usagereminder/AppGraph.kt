@@ -10,6 +10,7 @@ import com.vizzy.usagereminder.network.CodexApi
 import com.vizzy.usagereminder.notifications.ResetNotifier
 import com.vizzy.usagereminder.repository.CodexAuthRepository
 import com.vizzy.usagereminder.repository.UsageRepository
+import com.vizzy.usagereminder.widget.UsageWidgetProvider
 import com.vizzy.usagereminder.work.SyncScheduler
 
 /**
@@ -62,6 +63,7 @@ object AppGraph {
                 settingsStore = settingsStore,
                 notifier = notifier,
                 alarmScheduler = alarmScheduler,
+                onWidgetsChanged = { UsageWidgetProvider.updateAll(appContext) },
             )
             initialized = true
         }

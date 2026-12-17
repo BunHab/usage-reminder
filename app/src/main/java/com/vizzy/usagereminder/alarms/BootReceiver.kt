@@ -4,19 +4,23 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.vizzy.usagereminder.AppGraph
+import com.vizzy.usagereminder.widget.UsageWidgetProvider
 
 /**
- * Re-schedules alarms after reboot, app update, or clock/timezone changes, and kicks off a
- * refresh so stale state is corrected quickly.
+ * Re-schedules alarms after reboot, app update, or clock/timezone changes, refreshes widgets
+ * (including on locale changes), and kicks off a refresh so stale state is corrected quickly.
  */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action !in HANDLED_ACTIONS) return
-        AppGraph.ensureInit(context.applicationContext)
+        val appContext = context.applicationContext
+        AppGraph.ensureInit(appContext)
         val graph = AppGraph
-        if (graph.authRepository.currentCredential() == null) return
         graph.settingsStore.reload()
+        UsageWidgetProvider.updateAll(appContext)
+        if (graph.authRepository.currentCredential() == null) return
+        if (action == Intent.ACTION_LOCALE_CHANGED) return
         graph.syncScheduler.ensurePeriodicSync()
         graph.alarmScheduler.rescheduleAll(
             graph.usageStore.load().windows,
@@ -30,6 +34,7 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
         )

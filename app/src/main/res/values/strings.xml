@@ -3,4 +3,20 @@
     <string name="app_name">Usage Reminder</string>
     <string name="notification_channel_resets_name">Usage resets</string>
     <string name="notification_channel_resets_desc">Alerts when your Codex 5-hour or weekly usage window resets.</string>
+
+    <string name="widget_label">Usage Reminder</string>
+    <string name="widget_description">Codex 5-hour and weekly usage with reset times. Resize for a compact ring.</string>
+    <string name="widget_preview_five_limit">5-HOUR LIMIT</string>
+    <string name="widget_preview_weekly_limit">WEEKLY LIMIT</string>
+    <string name="widget_preview_five">5-HOUR</string>
+    <string name="widget_preview_weekly">WEEKLY</string>
+    <string name="widget_preview_percent">49%</string>
+    <string name="widget_preview_weekly_percent">18%</string>
+    <string name="widget_preview_used">used</string>
+    <string name="widget_preview_used_line">49% used</string>
+    <string name="widget_preview_available">Available</string>
+    <string name="widget_preview_resets">RESETS</string>
+    <string name="widget_preview_reset_time">6:02 AM</string>
+    <string name="widget_preview_reset_today">Resets today</string>
+    <string name="widget_preview_reset_tue">Resets Tue</string>
 </resources>

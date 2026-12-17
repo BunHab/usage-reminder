@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static placeholder shown in the widget picker / initial layout. Replaced with a rendered ring at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,8 A40,40 0 0 1 48,88 A40,40 0 0 1 48,8"
+        android:strokeColor="@color/widget_track"
+        android:strokeLineCap="round"
+        android:strokeWidth="8" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,8 A40,40 0 0 1 50.5,87.9"
+        android:strokeColor="@color/widget_accent_cyan"
+        android:strokeLineCap="round"
+        android:strokeWidth="8" />
+</vector>

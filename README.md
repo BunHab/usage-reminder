@@ -12,6 +12,7 @@ Built with Kotlin + Jetpack Compose, dark themed, and designed to run entirely o
 - **Reliable background tracking** — WorkManager periodic sync every 15 minutes plus exact `AlarmManager` alarms at each reset time, re-scheduled after reboot, app update, and clock/timezone changes.
 - **Encrypted credentials** — tokens are encrypted with an AES/GCM key held in the Android Keystore; app backups are disabled.
 - **Settings** — per-window reminder toggles, "only when limit was hit" mode, inverse display mode (free instead of used), test notification, and sign out.
+- **Home-screen widgets** — one configurable widget for the 5-hour limit, weekly limit, or both, with the next reset time. Resize it to switch between wide cards and compact rings.
 - **Extensible core** — parsing and state tracking are separated from the UI, so additional providers can be added later.
 
 ## Screens
@@ -20,6 +21,20 @@ Built with Kotlin + Jetpack Compose, dark themed, and designed to run entirely o
 2. **Sign in** — shows a monospace device code, copy button, and a button that opens `auth.openai.com/codex/device`; polls until approved.
 3. **Home** — plan badge, account email, permission prompts (notifications and exact alarms), usage cards, reset credits, last-updated time, manual refresh.
 4. **Settings** — reminder preferences, inverse display mode, test notification, account info, sign out.
+
+## Home-screen widgets
+
+Add **Usage Reminder** from the launcher's widget picker. Each widget is configured in-app:
+
+- **Limit shown** — 5-hour, weekly, or both.
+- **Square ring center** (single-limit widgets) — the reset clock (e.g. `6:02 AM`) or the usage percentage. Either way the footer carries the other value.
+
+The widget adapts to its size and aspect ratio:
+
+- **Wide** — a horizontal card with the ring, status, and a large reset clock (or two columns when showing both limits).
+- **Square** — compact small, regular, and large ring layouts; the ring center shows the reset time with "used/free" below, or the percent with the reset time below.
+
+Ring fill and percentages follow **Inverse mode** in Settings (used by default, free when enabled). Tapping a widget opens the app; widgets refresh after every sync, settings change, sign-in/out, reboot, app update, and clock/timezone/locale change.
 
 ## Project structure
 
@@ -46,6 +61,13 @@ app/src/main/java/com/vizzy/usagereminder/
 │   ├── CodexAuthRepository.kt   # Login + serialized token refresh
 │   └── UsageRepository.kt       # Sync, state reduction, alarms, reset notifications
 ├── work/UsageSyncWorker.kt      # 15-minute periodic worker + one-time syncs
+├── widget/
+│   ├── WidgetModels.kt          # Widget config, layout selection, pure-JVM formatters
+│   ├── WidgetConfigStore.kt     # Per-widget preferences
+│   ├── WidgetRingRenderer.kt    # Cached ring bitmaps for RemoteViews
+│   ├── WidgetRenderer.kt        # Binds snapshot/settings into each widget layout
+│   ├── UsageWidgetProvider.kt   # Single AppWidgetProvider for every variant
+│   └── UsageWidgetConfigActivity.kt  # Compose setup screen shown by the launcher
 ├── ui/                          # Compose theme, components, screens, ViewModel
 └── util/Formatters.kt
 ```
@@ -73,7 +95,7 @@ A reset is considered complete when the previous reset time has passed, when a n
 Requirements: JDK 21 and the Android SDK with platform `android-37.2` (compileSdk 37.2) and build-tools `36.0.0`.
 
 ```bash
-./gradlew testDebugUnitTest   # pure-JVM unit tests for parser, state machine, JWT utils
+./gradlew testDebugUnitTest   # pure-JVM unit tests for parser, state machine, JWT utils, widget formatting
 ./gradlew assembleDebug       # debug APK → app/build/outputs/apk/debug/app-debug.apk
 ```
 
