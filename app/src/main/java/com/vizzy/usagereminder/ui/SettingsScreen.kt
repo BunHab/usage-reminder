@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -20,14 +21,21 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -41,14 +49,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vizzy.usagereminder.BuildConfig
 import com.vizzy.usagereminder.data.AppSettings
 import com.vizzy.usagereminder.ui.theme.AppColors
 import com.vizzy.usagereminder.util.Formatters
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -56,6 +67,9 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdateSettings: (AppSettings) -> Unit,
     onTestNotification: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDownloadUpdate: () -> Unit,
+    onInstallUpdate: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -167,6 +181,23 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+            SectionLabel("Updates")
+            Spacer(Modifier.height(10.dp))
+            UpdatesCard(
+                state = state.update,
+                onCheck = onCheckForUpdates,
+                onDownload = onDownloadUpdate,
+                onInstall = onInstallUpdate,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Updates are never checked automatically — only when you tap Check for updates. The APK is downloaded from this project's public GitHub releases.",
+                style = MaterialTheme.typography.bodySmall,
+                color = AppColors.TextTertiary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+
+            Spacer(Modifier.height(24.dp))
             SectionLabel("Account")
             Spacer(Modifier.height(10.dp))
             AppCard(contentPadding = PaddingValues(18.dp)) {
@@ -203,7 +234,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(28.dp))
             Text(
-                text = "Usage Reminder 1.0.0\nCredentials are encrypted and stored only on this device.",
+                text = "Usage Reminder ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})\nCredentials are encrypted and stored only on this device.",
                 style = MaterialTheme.typography.bodySmall,
                 color = AppColors.TextTertiary,
                 textAlign = TextAlign.Center,
@@ -279,6 +310,189 @@ private fun ToggleRow(
             ),
         )
     }
+}
+
+@Composable
+private fun UpdatesCard(
+    state: UpdateUiState,
+    onCheck: () -> Unit,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+) {
+    val currentVersion = BuildConfig.VERSION_NAME
+    val currentCode = BuildConfig.VERSION_CODE
+
+    AppCard(contentPadding = PaddingValues(0.dp)) {
+        when (state) {
+            UpdateUiState.Idle -> ActionRow(
+                icon = Icons.Rounded.SystemUpdate,
+                tint = AppColors.Sky,
+                title = "Check for updates",
+                subtitle = "Version $currentVersion (build $currentCode) · checks GitHub when you tap",
+                onClick = onCheck,
+            )
+
+            UpdateUiState.Checking -> UpdateStatusRow(
+                icon = Icons.Rounded.SystemUpdate,
+                tint = AppColors.Sky,
+                title = "Checking for updates…",
+                subtitle = "Looking for the latest build on GitHub",
+                trailing = {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = AppColors.Sky,
+                    )
+                },
+            )
+
+            is UpdateUiState.UpToDate -> Column {
+                UpdateStatusRow(
+                    icon = Icons.Rounded.CheckCircle,
+                    tint = AppColors.Success,
+                    title = "You're up to date",
+                    subtitle = "Version $currentVersion (build $currentCode) is the newest published build",
+                )
+                UpdateActionArea {
+                    SecondaryButton(
+                        text = "Check again",
+                        onClick = onCheck,
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = Icons.Rounded.Refresh,
+                    )
+                }
+            }
+
+            is UpdateUiState.Available -> Column {
+                UpdateStatusRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    tint = AppColors.Sky,
+                    title = "Update available",
+                    subtitle = "Version ${state.info.versionName} (build ${state.info.versionCode}) is ready to download. You have $currentVersion (build $currentCode).",
+                )
+                UpdateActionArea {
+                    GradientButton(
+                        text = "Download update",
+                        onClick = onDownload,
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = Icons.Rounded.Download,
+                    )
+                }
+            }
+
+            is UpdateUiState.Downloading -> Column {
+                val progress = state.progress
+                UpdateStatusRow(
+                    icon = Icons.Rounded.Download,
+                    tint = AppColors.Sky,
+                    title = "Downloading update…",
+                    subtitle = if (progress != null) {
+                        "Version ${state.info.versionName} · ${(progress * 100).roundToInt()}%"
+                    } else {
+                        "Version ${state.info.versionName}"
+                    },
+                )
+                UpdateActionArea {
+                    if (progress != null) {
+                        LinearProgressIndicator(
+                            progress = { progress.coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = AppColors.Sky,
+                            trackColor = AppColors.Track,
+                            strokeCap = StrokeCap.Round,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = AppColors.Sky,
+                            trackColor = AppColors.Track,
+                            strokeCap = StrokeCap.Round,
+                        )
+                    }
+                }
+            }
+
+            is UpdateUiState.ReadyToInstall -> Column {
+                UpdateStatusRow(
+                    icon = Icons.Rounded.CheckCircle,
+                    tint = AppColors.Success,
+                    title = "Update ready to install",
+                    subtitle = "Version ${state.info.versionName} (build ${state.info.versionCode}) is downloaded. Tap install and confirm the Android prompt.",
+                )
+                UpdateActionArea {
+                    GradientButton(
+                        text = "Install update",
+                        onClick = onInstall,
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = Icons.Rounded.SystemUpdate,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "The first time, Android will ask you to allow installs from Usage Reminder. Allow it, come back, and tap Install update again.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AppColors.TextTertiary,
+                    )
+                }
+            }
+
+            is UpdateUiState.Failed -> Column {
+                UpdateStatusRow(
+                    icon = Icons.Rounded.ErrorOutline,
+                    tint = AppColors.Danger,
+                    title = if (state.retryDownload) "Download failed" else "Couldn't check for updates",
+                    subtitle = state.message,
+                )
+                UpdateActionArea {
+                    SecondaryButton(
+                        text = if (state.retryDownload) "Try again" else "Check again",
+                        onClick = if (state.retryDownload) onDownload else onCheck,
+                        modifier = Modifier.fillMaxWidth(),
+                        leadingIcon = Icons.Rounded.Refresh,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateStatusRow(
+    icon: ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(icon = icon, tint = tint, size = 38.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = AppColors.TextPrimary)
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = AppColors.TextSecondary)
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(10.dp))
+            trailing()
+        }
+    }
+}
+
+@Composable
+private fun UpdateActionArea(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
+        content = { content() },
+    )
 }
 
 @Composable

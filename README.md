@@ -13,6 +13,7 @@ Built with Kotlin + Jetpack Compose, dark themed, and designed to run entirely o
 - **Encrypted credentials** — tokens are encrypted with an AES/GCM key held in the Android Keystore; app backups are disabled.
 - **Settings** — per-window reminder toggles, "only when limit was hit" mode, inverse display mode (free instead of used), test notification, and sign out.
 - **Home-screen widgets** — one configurable widget for the 5-hour limit, weekly limit, or both, with the next reset time. Resize it to switch between wide cards and compact rings.
+- **Manual in-app updates** — Settings → Check for updates fetches the latest signed APK from GitHub Releases. Updates install over the existing app, so you stay signed in and keep your settings and widgets.
 - **Extensible core** — parsing and state tracking are separated from the UI, so additional providers can be added later.
 
 ## Screens
@@ -20,7 +21,7 @@ Built with Kotlin + Jetpack Compose, dark themed, and designed to run entirely o
 1. **Welcome** — sign in with ChatGPT.
 2. **Sign in** — shows a monospace device code, copy button, and a button that opens `auth.openai.com/codex/device`; polls until approved.
 3. **Home** — plan badge, account email, permission prompts (notifications and exact alarms), usage cards, reset credits, last-updated time, manual refresh.
-4. **Settings** — reminder preferences, inverse display mode, test notification, account info, sign out.
+4. **Settings** — reminder preferences, inverse display mode, manual **Check for updates**, test notification, account info, sign out.
 
 ## Home-screen widgets
 
@@ -35,6 +36,47 @@ The widget adapts to its size and aspect ratio:
 - **Square** — compact small, regular, and large ring layouts; the ring center shows the reset time with "used/free" below, or the percent with the reset time below.
 
 Ring fill and percentages follow **Inverse mode** in Settings (used by default, free when enabled). Tapping a widget opens the app; widgets refresh after every sync, settings change, sign-in/out, reboot, app update, and clock/timezone/locale change.
+
+## In-app updates and release signing
+
+Update checks are **manual only**: open **Settings → Check for updates**. Nothing checks for updates in the background. The app asks the public GitHub Releases API for `SokvisalMong/usage-reminder`, picks the release with the highest `versionCode`, and offers **Download update** when it is newer than the installed build. After downloading it verifies the SHA-256 checksum from the release's `update.json`, checks the APK's package name, `versionCode`, and signing certificate, then hands the file to Android's package installer. The first time, Android asks you to allow **Install unknown apps** for Usage Reminder.
+
+Because the update is installed *over* the existing app, Android keeps all app data: you stay signed in, and settings, usage history, and widgets are preserved.
+
+Requirements:
+
+- The GitHub repository must be **public** (the updater calls unauthenticated `api.github.com` endpoints).
+- The same signing key must sign every build; otherwise Android refuses to install an update over the existing app. CI therefore signs release builds with a keystore stored in four repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64 of the release keystore (single line) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias inside the keystore |
+| `ANDROID_KEY_PASSWORD` | Key password (same as the keystore password for PKCS12) |
+
+Add them under **Settings → Secrets and variables → Actions**, or with the GitHub CLI:
+
+```bash
+gh secret set ANDROID_KEYSTORE_BASE64 < keystore.b64
+gh secret set ANDROID_KEYSTORE_PASSWORD < password.txt
+gh secret set ANDROID_KEY_ALIAS --body usagereminder
+gh secret set ANDROID_KEY_PASSWORD < password.txt
+```
+
+To create a keystore (keep it and its password safe — losing them means future builds can no longer update installed copies):
+
+```bash
+keytool -genkeypair -v -keystore release.keystore -storetype PKCS12 \
+  -alias usagereminder -keyalg RSA -keysize 4096 -validity 10000 \
+  -storepass 'YOUR_PASSWORD' -keypass 'YOUR_PASSWORD' \
+  -dname "CN=Usage Reminder, O=Personal, C=US"
+base64 < release.keystore | tr -d '\n' > keystore.b64
+```
+
+Versioning: every workflow run gets `versionCode = github.run_number`, which only increases. `main` builds use `versionName = 1.0.<run_number>`; `v*` tags use the tag without the leading `v`. If secrets are missing on a publishing ref, the workflow fails at **Validate signing secrets** instead of publishing an APK that can't be updated in place.
+
+One-time migration: builds published before this change were debug-signed with a key generated fresh on each CI run, so uninstall that copy and install `usage-reminder.apk` from the latest release once. After that, updates install in place and you stay signed in.
 
 ## Project structure
 
@@ -68,6 +110,10 @@ app/src/main/java/com/vizzy/usagereminder/
 │   ├── WidgetRenderer.kt        # Binds snapshot/settings into each widget layout
 │   ├── UsageWidgetProvider.kt   # Single AppWidgetProvider for every variant
 │   └── UsageWidgetConfigActivity.kt  # Compose setup screen shown by the launcher
+├── update/
+│   ├── UpdateModels.kt          # GitHub release feed parsing and comparison (pure JVM)
+│   ├── UpdateRepository.kt      # Manual GitHub check + streaming APK download
+│   └── ApkUpdateInstaller.kt    # APK signature/version verification + installer launch
 ├── ui/                          # Compose theme, components, screens, ViewModel
 └── util/Formatters.kt
 ```
@@ -95,8 +141,9 @@ A reset is considered complete when the previous reset time has passed, when a n
 Requirements: JDK 21 and the Android SDK with platform `android-37.2` (compileSdk 37.2) and build-tools `36.0.0`.
 
 ```bash
-./gradlew testDebugUnitTest   # pure-JVM unit tests for parser, state machine, JWT utils, widget formatting
+./gradlew testDebugUnitTest   # pure-JVM unit tests for parser, state machine, JWT utils, widgets, update feed
 ./gradlew assembleDebug       # debug APK → app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease     # minified release APK; signs with ANDROID_KEYSTORE_* env vars if set, else debug key
 ```
 
 `local.properties` must point at your SDK (`sdk.dir=...`) or `ANDROID_HOME` must be set.
@@ -106,11 +153,12 @@ Requirements: JDK 21 and the Android SDK with platform `android-37.2` (compileSd
 `.github/workflows/build.yml` runs on pushes to `main`, pull requests, manual dispatch, and `v*` tags:
 
 1. Installs JDK 21, the Android SDK, platform `android-37.2`, and build-tools `36.0.0`.
-2. Runs unit tests and builds the debug APK.
-3. Uploads `app-debug.apk` as a workflow artifact.
+2. Runs unit tests and builds the APK: debug for pull requests; signed, minified release (`assembleRelease`, versioned by `github.run_number`) for `main` and `v*` tags.
+3. Uploads the APK as a workflow artifact (`usage-reminder-debug-apk` for PRs; `usage-reminder-apk` plus `update.json` for published builds).
 4. Publishes releases:
-   - Every push to `main` creates/updates the rolling **Latest build** pre-release (tag `latest`) with `usage-reminder-debug.apk`.
-   - Pushing a `v*` tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) creates a versioned release with the APK attached and marks it as the latest release.
+   - Every push to `main` creates/updates the rolling **Latest build** pre-release (tag `latest`) with `usage-reminder.apk` and `update.json`.
+   - Pushing a `v*` tag (e.g. `git tag v1.0.0 && git push origin v1.0.0`) creates a versioned release with the same assets and marks it as the latest release.
+   - Publishing requires the four signing secrets listed under [In-app updates and release signing](#in-app-updates-and-release-signing).
 
 ## Notes
 

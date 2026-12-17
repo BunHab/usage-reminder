@@ -72,6 +72,9 @@ fun AppRoot(viewModel: AppViewModel = viewModel()) {
                 onBack = { viewModel.navigate(Screen.HOME) },
                 onUpdateSettings = viewModel::updateSettings,
                 onTestNotification = viewModel::sendTestNotification,
+                onCheckForUpdates = viewModel::checkForUpdates,
+                onDownloadUpdate = viewModel::downloadUpdate,
+                onInstallUpdate = viewModel::installUpdate,
                 onSignOut = {
                     viewModel.navigate(Screen.HOME)
                     viewModel.signOut()

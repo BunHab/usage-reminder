@@ -11,3 +11,5 @@ local.properties
 *.keystore
 *.jks
 keystore.properties
+/usage-reminder.apk
+/update.json

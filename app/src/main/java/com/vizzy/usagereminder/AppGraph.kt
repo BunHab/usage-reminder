@@ -10,6 +10,7 @@ import com.vizzy.usagereminder.network.CodexApi
 import com.vizzy.usagereminder.notifications.ResetNotifier
 import com.vizzy.usagereminder.repository.CodexAuthRepository
 import com.vizzy.usagereminder.repository.UsageRepository
+import com.vizzy.usagereminder.update.UpdateRepository
 import com.vizzy.usagereminder.widget.UsageWidgetProvider
 import com.vizzy.usagereminder.work.SyncScheduler
 
@@ -42,6 +43,8 @@ object AppGraph {
         private set
     lateinit var usageRepository: UsageRepository
         private set
+    lateinit var updateRepository: UpdateRepository
+        private set
 
     fun ensureInit(context: Context) {
         if (initialized) return
@@ -65,6 +68,7 @@ object AppGraph {
                 alarmScheduler = alarmScheduler,
                 onWidgetsChanged = { UsageWidgetProvider.updateAll(appContext) },
             )
+            updateRepository = UpdateRepository(appContext)
             initialized = true
         }
     }

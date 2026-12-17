@@ -14,6 +14,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      # Pushes to main and v* tags are published; PRs and manual runs on other refs only build.
+      PUBLISH: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -38,22 +42,97 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Compute version
+        id: version
+        run: |
+          # github.run_number only ever increases, so every published APK has a higher
+          # versionCode than every earlier one (main builds and v* tag builds alike).
+          CODE="${GITHUB_RUN_NUMBER}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            NAME="${GITHUB_REF_NAME#v}"
+          else
+            NAME="1.0.${CODE}"
+          fi
+          echo "code=${CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=${NAME} versionCode=${CODE}"
+
+      - name: Validate signing secrets
+        if: env.PUBLISH == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # A persistent signing key is required so new builds can be installed over old ones.
+          # See README "In-app updates and release signing" for the four repository secrets.
+          missing=0
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing signing secret ${name}. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD and ANDROID_KEY_ALIAS under Settings → Secrets and variables → Actions (see README)."
+              missing=1
+            fi
+          done
+          exit "${missing}"
+
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Build debug APK
+      - name: Build debug APK (not published)
+        if: env.PUBLISH != 'true'
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Upload debug APK
+      - name: Upload debug APK (not published)
+        if: env.PUBLISH != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: usage-reminder-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-      - name: Stage release APK
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-        run: cp app/build/outputs/apk/debug/app-debug.apk usage-reminder-debug.apk
+      - name: Build signed release APK
+        if: env.PUBLISH == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${RUNNER_TEMP}/release.keystore"
+          test -s "${RUNNER_TEMP}/release.keystore"
+          ANDROID_KEYSTORE_PATH="${RUNNER_TEMP}/release.keystore" \
+            ./gradlew assembleRelease \
+              -PappVersionCode="${{ steps.version.outputs.code }}" \
+              -PappVersionName="${{ steps.version.outputs.name }}" \
+              --stacktrace
+
+      - name: Stage release assets
+        if: env.PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          cp app/build/outputs/apk/release/app-release.apk usage-reminder.apk
+          SHA="$(sha256sum usage-reminder.apk | awk '{print $1}')"
+          cat > update.json <<EOF
+          {
+            "versionCode": ${{ steps.version.outputs.code }},
+            "versionName": "${{ steps.version.outputs.name }}",
+            "apk": "usage-reminder.apk",
+            "sha256": "${SHA}"
+          }
+          EOF
+          cat update.json
+
+      - name: Upload signed release APK
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: usage-reminder-apk
+          path: |
+            usage-reminder.apk
+            update.json
+          if-no-files-found: error
 
       - name: Publish rolling release (main)
         if: github.ref == 'refs/heads/main'
@@ -63,13 +142,18 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Latest build
           body: |
-            Automatic debug build from `main` at `${{ github.sha }}`.
+            Signed build from `main` at `${{ github.sha }}`.
+            Version `${{ steps.version.outputs.name }}` (build `${{ steps.version.outputs.code }}`).
+
+            Install over an existing copy, or use **Settings → Check for updates** in the app.
 
             [Workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
           prerelease: true
           make_latest: "false"
           fail_on_unmatched_files: true
-          files: usage-reminder-debug.apk
+          files: |
+            usage-reminder.apk
+            update.json
 
       - name: Publish versioned release (v* tag)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -78,4 +162,6 @@ jobs:
           generate_release_notes: true
           make_latest: "true"
           fail_on_unmatched_files: true
-          files: usage-reminder-debug.apk
+          files: |
+            usage-reminder.apk
+            update.json
