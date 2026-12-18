@@ -45,7 +45,8 @@ object CodexUsageParser {
 
     private fun parseSlot(window: JSONObject?, slot: String, nowMs: Long): Pair<WindowKind, WindowObservation>? {
         if (window == null) return null
-        val usedPercent = window.numberOrNull("used_percent")
+        val rawUsedPercent = window.numberOrNull("used_percent")
+        val usedPercent = rawUsedPercent
             ?.let { it.roundToInt().coerceIn(0, 100) }
         val limitWindowSeconds = window.numberOrNull("limit_window_seconds")?.takeIf { it > 0.0 }
         val kind = when {
@@ -55,7 +56,11 @@ object CodexUsageParser {
         }
         val resetAtMs = resolveResetAt(window, nowMs)
         if (usedPercent == null && resetAtMs == null) return null
-        return kind to WindowObservation(usedPercent = usedPercent, resetAtMs = resetAtMs)
+        return kind to WindowObservation(
+            usedPercent = usedPercent,
+            resetAtMs = resetAtMs,
+            hasUsage = rawUsedPercent != null && rawUsedPercent > 0.0,
+        )
     }
 
     private fun resolveResetAt(window: JSONObject, nowMs: Long): Long? {

@@ -33,12 +33,20 @@ class UsageRepository(
     private val notifier: ResetNotifier,
     private val alarmScheduler: ResetAlarmScheduler,
     private val onWidgetsChanged: () -> Unit = {},
+    private val isAppInForeground: () -> Boolean = { false },
 ) {
     private val syncMutex = Mutex()
     private val _snapshot = MutableStateFlow(usageStore.load())
     val snapshot: StateFlow<UsageSnapshot> = _snapshot.asStateFlow()
 
-    suspend fun sync(): SyncOutcome = syncMutex.withLock { doSync() }
+    /**
+     * Fetches usage and applies it to widgets, alarms, and reset detection. Set [notifyResets]
+     * to false for user-facing syncs (app open, manual refresh, sign-in): the user already sees
+     * the updated usage, and reset events are still marked handled so background syncs do not
+     * alert for the same reset later.
+     */
+    suspend fun sync(notifyResets: Boolean = true): SyncOutcome =
+        syncMutex.withLock { doSync(notifyResets) }
 
     fun reloadSnapshot() {
         _snapshot.value = usageStore.load()
@@ -65,7 +73,7 @@ class UsageRepository(
         alarmScheduler.rescheduleAll(snapshot.windows, settingsStore.settings.value)
     }
 
-    private suspend fun doSync(): SyncOutcome {
+    private suspend fun doSync(notifyResets: Boolean): SyncOutcome {
         if (authRepository.currentCredential() == null) return SyncOutcome.SignedOut
         return try {
             var credential = authRepository.getValidAccessToken()
@@ -82,7 +90,7 @@ class UsageRepository(
                 }
             }
             when (result) {
-                is UsageFetchResult.Success -> applyUsage(result.body)
+                is UsageFetchResult.Success -> applyUsage(result.body, notifyResets)
                 is UsageFetchResult.Unauthorized -> {
                     authRepository.signOut()
                     handleSessionExpired()
@@ -123,7 +131,7 @@ class UsageRepository(
         return SyncOutcome.Failure(message, transient)
     }
 
-    private fun applyUsage(body: String): SyncOutcome {
+    private fun applyUsage(body: String, notifyResets: Boolean): SyncOutcome {
         // Guard against a sync that was already in flight when the user signed out.
         if (authRepository.currentCredential() == null) return SyncOutcome.SignedOut
         val now = System.currentTimeMillis()
@@ -154,10 +162,15 @@ class UsageRepository(
         authRepository.updatePlanType(parsed.planType)
         alarmScheduler.rescheduleAll(updated.windows, settings, now)
 
-        for (event in events) {
-            if (!settings.isEnabled(event.kind)) continue
-            if (!UsageStateMachine.shouldNotify(event, settings.onlyWhenLimitHit)) continue
-            notifier.notifyReset(event.kind)
+        // UI-triggered syncs and anything while the app is visible stay silent: the user can
+        // already see the fresh usage on screen. Events are still recorded by the state machine
+        // (notifiedResetAtMs), so later background syncs will not alert for the same reset.
+        if (notifyResets && !isAppInForeground()) {
+            for (event in events) {
+                if (!settings.isEnabled(event.kind)) continue
+                if (!UsageStateMachine.shouldNotify(event, settings.onlyWhenLimitHit)) continue
+                notifier.notifyReset(event.kind)
+            }
         }
         return SyncOutcome.Success
     }

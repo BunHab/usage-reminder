@@ -14,6 +14,7 @@ import org.junit.Test
 
 class UsageStateMachineTest {
     private val now = 1_000_000L
+    private val WINDOW_MS = 18_000_000L
 
     @Test
     fun firstObservationCreatesStateWithoutEvent() {
@@ -251,6 +252,143 @@ class UsageStateMachineTest {
         assertTrue(UsageStateMachine.shouldNotify(hit, onlyWhenLimitHit = true))
         assertTrue(UsageStateMachine.shouldNotify(full, onlyWhenLimitHit = true))
         assertFalse(UsageStateMachine.shouldNotify(unknown, onlyWhenLimitHit = true))
+    }
+
+    @Test
+    fun zeroUsageRollingResetTimesDoNotRepeatAlerts() {
+        for (kind in WindowKind.entries) {
+            val firstResetAt = 1_500_000L
+            val now = firstResetAt + 5_000L
+            val prev = WindowState(
+                kind = kind,
+                usedPercent = 80,
+                resetAtMs = firstResetAt,
+                hitLimit = false,
+            )
+
+            // First sync after the window resets: alert once for the window that ended.
+            val afterReset = UsageStateMachine.reduce(
+                kind,
+                prev,
+                WindowObservation(usedPercent = 0, resetAtMs = now + WINDOW_MS),
+                nowMs = now,
+            )
+            assertEquals(firstResetAt, afterReset.event?.resetAtMs)
+            assertNull(afterReset.state.resetAtMs)
+            assertFalse(afterReset.state.hasUsage)
+            assertFalse(UsageStateMachine.shouldScheduleResetAlarm(afterReset.state, now))
+
+            // While usage stays at 0% the API keeps moving reset_at forward. None of those
+            // rolling placeholders may produce reset alerts or schedule an alarm.
+            var state = afterReset.state
+            var time = now
+            repeat(4) {
+                time += 900_000L
+                val reduction = UsageStateMachine.reduce(
+                    kind,
+                    state,
+                    WindowObservation(usedPercent = 0, resetAtMs = time + WINDOW_MS),
+                    nowMs = time,
+                )
+                assertNull(reduction.event)
+                assertNull(reduction.state.resetAtMs)
+                assertFalse(reduction.state.hasUsage)
+                assertFalse(UsageStateMachine.shouldScheduleResetAlarm(reduction.state, time))
+                state = reduction.state
+            }
+
+            // First real usage starts the window: no reset event, but a real deadline and alarm.
+            val usageStart = time + 60_000L
+            val realResetAt = usageStart + WINDOW_MS
+            val started = UsageStateMachine.reduce(
+                kind,
+                state,
+                WindowObservation(usedPercent = 3, resetAtMs = realResetAt),
+                nowMs = usageStart,
+            )
+            assertNull(started.event)
+            assertEquals(realResetAt, started.state.resetAtMs)
+            assertTrue(started.state.hasUsage)
+            assertTrue(UsageStateMachine.shouldScheduleResetAlarm(started.state, usageStart))
+
+            // When that window actually resets, alert exactly once again.
+            val secondResetTime = realResetAt + 2_000L
+            val secondReset = UsageStateMachine.reduce(
+                kind,
+                started.state,
+                WindowObservation(usedPercent = 0, resetAtMs = secondResetTime + WINDOW_MS),
+                nowMs = secondResetTime,
+            )
+            assertEquals(realResetAt, secondReset.event?.resetAtMs)
+            assertNull(secondReset.state.resetAtMs)
+
+            val repeatSync = UsageStateMachine.reduce(
+                kind,
+                secondReset.state,
+                WindowObservation(usedPercent = 0, resetAtMs = secondResetTime + 900_000L + WINDOW_MS),
+                nowMs = secondResetTime + 900_000L,
+            )
+            assertNull(repeatSync.event)
+            assertNull(repeatSync.state.resetAtMs)
+        }
+    }
+
+    @Test
+    fun alarmNotifiedResetFollowedByZeroUsageDoesNotRepeat() {
+        val resetAt = 1_500_000L
+        val now = resetAt + 2_000L
+        val prev = WindowState(
+            kind = WindowKind.FIVE_HOUR,
+            usedPercent = 20,
+            resetAtMs = resetAt,
+            notifiedResetAtMs = resetAt,
+        )
+
+        val afterReset = UsageStateMachine.reduce(
+            WindowKind.FIVE_HOUR,
+            prev,
+            WindowObservation(usedPercent = 0, resetAtMs = now + WINDOW_MS),
+            nowMs = now,
+        )
+        assertNull(afterReset.event)
+        assertNull(afterReset.state.resetAtMs)
+        assertEquals(resetAt, afterReset.state.notifiedResetAtMs)
+        assertFalse(afterReset.state.hasUsage)
+
+        val later = UsageStateMachine.reduce(
+            WindowKind.FIVE_HOUR,
+            afterReset.state,
+            WindowObservation(usedPercent = 0, resetAtMs = now + 900_000L + WINDOW_MS),
+            nowMs = now + 900_000L,
+        )
+        assertNull(later.event)
+        assertNull(later.state.resetAtMs)
+    }
+
+    @Test
+    fun roundedZeroUsageStillCountsAsAnActiveWindow() {
+        val resetAt = 1_500_000L
+        val first = UsageStateMachine.reduce(
+            WindowKind.FIVE_HOUR,
+            prev = null,
+            observation = WindowObservation(usedPercent = 0, resetAtMs = resetAt, hasUsage = true),
+            nowMs = now,
+        )
+        assertNull(first.event)
+        assertEquals(resetAt, first.state.resetAtMs)
+        assertEquals(0, first.state.usedPercent)
+        assertTrue(first.state.hasUsage)
+        assertTrue(UsageStateMachine.shouldScheduleResetAlarm(first.state, now))
+
+        val resetTime = resetAt + 2_000L
+        val afterReset = UsageStateMachine.reduce(
+            WindowKind.FIVE_HOUR,
+            first.state,
+            WindowObservation(usedPercent = 0, resetAtMs = resetTime + WINDOW_MS),
+            nowMs = resetTime,
+        )
+        assertEquals(resetAt, afterReset.event?.resetAtMs)
+        assertNull(afterReset.state.resetAtMs)
     }
 
     @Test

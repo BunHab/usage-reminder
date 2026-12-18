@@ -15,11 +15,18 @@ data class WindowState(
     val resetAtMs: Long? = null,
     val notifiedResetAtMs: Long? = null,
     val hitLimit: Boolean = false,
+    /** True once any usage has been observed in the current window. */
+    val hasUsage: Boolean = (usedPercent ?: 0) > 0,
 )
 
 data class WindowObservation(
     val usedPercent: Int?,
     val resetAtMs: Long?,
+    /**
+     * Raw (unrounded) usage was above zero. The API reports a rolling `reset_at` while a
+     * window is still unused; `usedPercent` alone can round tiny usage down to 0.
+     */
+    val hasUsage: Boolean = (usedPercent ?: 0) > 0,
 )
 
 data class ResetEvent(

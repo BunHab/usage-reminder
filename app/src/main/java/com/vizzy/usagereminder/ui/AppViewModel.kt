@@ -134,7 +134,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _refreshing.value = true
             try {
-                val outcome = graph.usageRepository.sync()
+                // The user is looking at the app, so refresh silently and mark any detected
+                // resets handled without posting a notification over the open screen.
+                val outcome = graph.usageRepository.sync(notifyResets = false)
                 if (outcome is SyncOutcome.Failure && outcome.message != UsageRepository.SESSION_EXPIRED_MESSAGE) {
                     _message.value = outcome.message
                 }

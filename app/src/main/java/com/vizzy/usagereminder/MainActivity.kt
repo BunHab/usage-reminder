@@ -10,6 +10,17 @@ import com.vizzy.usagereminder.ui.AppRoot
 import com.vizzy.usagereminder.ui.theme.UsageReminderTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        AppGraph.ensureInit(applicationContext)
+        AppGraph.appInForeground = true
+    }
+
+    override fun onStop() {
+        AppGraph.appInForeground = false
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppGraph.ensureInit(applicationContext)

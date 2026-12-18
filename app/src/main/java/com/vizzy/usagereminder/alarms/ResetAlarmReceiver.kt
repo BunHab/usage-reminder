@@ -56,7 +56,8 @@ class ResetAlarmReceiver : BroadcastReceiver() {
             usedPercentBefore = state.usedPercent,
             hitLimitBefore = state.hitLimit,
         )
-        val shouldNotify = UsageStateMachine.shouldNotify(event, settings.onlyWhenLimitHit)
+        val shouldNotify = UsageStateMachine.shouldNotify(event, settings.onlyWhenLimitHit) &&
+            !graph.appInForeground
 
         // Mark as notified before posting so a concurrent sync cannot send a duplicate alert.
         graph.usageStore.update { snapshot ->

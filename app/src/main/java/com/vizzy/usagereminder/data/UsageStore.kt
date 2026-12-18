@@ -41,6 +41,7 @@ class UsageStore(context: Context) {
             w.resetAtMs?.let { o.put("resetAtMs", it) }
             w.notifiedResetAtMs?.let { o.put("notifiedResetAtMs", it) }
             o.put("hitLimit", w.hitLimit)
+            o.put("hasUsage", w.hasUsage)
             windowsJson.put(kind.key, o)
         }
         put("windows", windowsJson)
@@ -52,12 +53,15 @@ class UsageStore(context: Context) {
         if (windowsJson != null) {
             for (kind in WindowKind.entries) {
                 val w = windowsJson.optJSONObject(kind.key) ?: continue
+                val usedPercent = w.intOrNull("usedPercent")
+                val hitLimit = w.optBoolean("hitLimit", false)
                 windows[kind] = WindowState(
                     kind = kind,
-                    usedPercent = w.intOrNull("usedPercent"),
+                    usedPercent = usedPercent,
                     resetAtMs = w.longOrNull("resetAtMs"),
                     notifiedResetAtMs = w.longOrNull("notifiedResetAtMs"),
-                    hitLimit = w.optBoolean("hitLimit", false),
+                    hitLimit = hitLimit,
+                    hasUsage = w.optBoolean("hasUsage", (usedPercent ?: 0) > 0 || hitLimit),
                 )
             }
         }

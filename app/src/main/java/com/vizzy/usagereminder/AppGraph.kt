@@ -25,6 +25,10 @@ object AppGraph {
     @Volatile
     private var initialized = false
 
+    /** Set by [MainActivity] while it is visible so foreground syncs/alarms skip notifications. */
+    @Volatile
+    var appInForeground: Boolean = false
+
     lateinit var authStore: AuthStore
         private set
     lateinit var usageStore: UsageStore
@@ -67,6 +71,7 @@ object AppGraph {
                 notifier = notifier,
                 alarmScheduler = alarmScheduler,
                 onWidgetsChanged = { UsageWidgetProvider.updateAll(appContext) },
+                isAppInForeground = { appInForeground },
             )
             updateRepository = UpdateRepository(appContext)
             initialized = true

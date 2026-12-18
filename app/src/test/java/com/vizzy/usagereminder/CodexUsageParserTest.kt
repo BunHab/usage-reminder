@@ -166,6 +166,42 @@ class CodexUsageParserTest {
     }
 
     @Test
+    fun marksZeroUsageAsUnusedButKeepsTinyFractionalUsage() {
+        val unusedBody = """
+            {
+              "rate_limit": {
+                "primary_window": {
+                  "used_percent": 0,
+                  "limit_window_seconds": 18000,
+                  "reset_after_seconds": 18000,
+                  "reset_at": 1900001800
+                }
+              }
+            }
+        """.trimIndent()
+        val unused = CodexUsageParser.parse(unusedBody, now).windows[WindowKind.FIVE_HOUR]
+        assertNotNull(unused)
+        assertEquals(0, unused!!.usedPercent)
+        assertEquals(false, unused.hasUsage)
+
+        val tinyBody = """
+            {
+              "rate_limit": {
+                "primary_window": {
+                  "used_percent": 0.4,
+                  "limit_window_seconds": 18000,
+                  "reset_at": 1900001800
+                }
+              }
+            }
+        """.trimIndent()
+        val tiny = CodexUsageParser.parse(tinyBody, now).windows[WindowKind.FIVE_HOUR]
+        assertNotNull(tiny)
+        assertEquals(0, tiny!!.usedPercent)
+        assertEquals(true, tiny.hasUsage)
+    }
+
+    @Test
     fun ignoresNullWindows() {
         val body = """
             {

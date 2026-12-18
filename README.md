@@ -127,8 +127,11 @@ Each sync runs the observed window through `UsageStateMachine`, which stores per
 - `usedPercent`, `resetAtMs` — latest observed usage and upcoming reset time
 - `notifiedResetAtMs` — the last reset time that has already been alerted
 - `hitLimit` — whether 100% was reached during this cycle
+- `hasUsage` — whether any usage (even below 0.5%) has been seen in the current window
 
-A reset is considered complete when the previous reset time has passed, when a new reset timestamp (more than 60s different) is reported, or when the window disappears. The alarm receiver and background sync coordinate through `notifiedResetAtMs` so each reset produces at most one notification, even if both fire around the same time.
+While a window has 0% usage, the API reports `reset_at` as a rolling "now + full window" placeholder (this happens for both the 5-hour and weekly windows). The app ignores that placeholder: a 0% window shows no active reset countdown and schedules no alarm until the first real usage establishes the actual reset time. A reset is considered complete only when the previous window had usage and its reset time passed, a new reset timestamp (more than 60s different) was reported, or the window disappeared.
+
+The alarm receiver and background sync coordinate through `notifiedResetAtMs` so each reset produces at most one notification, even if both fire around the same time. Syncs triggered from the app (opening the app, signing in, or tapping refresh) and any background/alarm delivery while the app is visible stay silent because the user can already see the fresh usage; the reset is still marked handled so it is not announced later.
 
 ## API flow
 
